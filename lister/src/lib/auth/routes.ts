@@ -6,6 +6,8 @@ export const isPublicRoute = createRouteMatcher([
   "/sign-up(.*)",
   "/login(.*)",
   "/e/(.*)",
+  /// Integrare server-to-server (semnată HMAC), fără sesiune Clerk.
+  "/api/integrations/(.*)",
 ]);
 
 /** Zone cu date personale — necesită rol staff sau admin în DB. */

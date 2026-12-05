@@ -36,6 +36,8 @@ enum SchoolLevel {
 enum RegistrationSource {
   import
   self
+  /// Adăugat automat din pay.platinumsocial.ro după achitarea integrală.
+  payment
 }
 
 /// Profil aplicație sincronizat la login; id = Clerk `userId`.
@@ -97,6 +99,8 @@ model Participant {
   checkedInAt      DateTime?
   /// Token opac pentru QR (UUID); nu include date personale în payload-ul QR.
   qrToken          String             @unique
+  /// ID extern (PlatiPlatinum: `${userId}:${costItemId}`) pentru sincronizare idempotentă.
+  externalId       String?
   createdAt        DateTime           @default(now())
 
   event       Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
@@ -109,6 +113,7 @@ model Participant {
   @@index([eventId, group])
   @@index([eventId, email])
   @@index([eventId, tableNumber])
+  @@index([eventId, externalId])
 }
 
 model CheckInLog {

@@ -490,7 +490,7 @@ export default async function EventParticipantsPage({
                         : "—"}
                   </td>
                   <td className="px-4 py-3 text-muted">
-                    {p.source === "self" ? "Online" : "Import"}
+                    {p.source === "self" ? "Online" : p.source === "payment" ? "Plată" : "Import"}
                   </td>
                   <td className="px-4 py-3 text-muted">
                     {!p.email
