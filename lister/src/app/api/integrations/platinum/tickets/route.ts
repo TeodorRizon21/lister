@@ -26,6 +26,12 @@ const payloadSchema = z.object({
   group: z.string().trim().max(200).optional().nullable(),
   menu: z.string().trim().max(200).optional().nullable(),
   resend: z.boolean().optional(),
+  /// Câmpuri opționale: lipsă = neschimbat, null = șters.
+  tableNumber: z.number().int().min(0).max(100000).nullable().optional(),
+  floor: z.string().trim().max(100).nullable().optional(),
+  busReturn: z.boolean().nullable().optional(),
+  /// Doar actualizează un participant existent (fără creare și fără email).
+  updateOnly: z.boolean().optional(),
 });
 
 function menuTypeFrom(name?: string | null): MenuType | null {
@@ -76,11 +82,18 @@ export async function POST(request: Request) {
     group,
     menuType: menuTypeFrom(input.menu),
     paid: true,
+    ...(input.tableNumber !== undefined ? { tableNumber: input.tableNumber } : {}),
+    ...(input.floor !== undefined ? { floor: input.floor || null } : {}),
+    ...(input.busReturn !== undefined ? { busReturn: Boolean(input.busReturn) } : {}),
   };
 
   let participant = await prisma.participant.findFirst({
     where: { eventId: event.id, externalId: input.externalId },
   });
+
+  if (!participant && input.updateOnly) {
+    return NextResponse.json({ error: "participant-not-found" }, { status: 404 });
+  }
 
   if (!participant) {
     // Poate exista deja din import (același nume + grupă): îl legăm în loc să-l dublăm.
@@ -98,7 +111,13 @@ export async function POST(request: Request) {
     if (sameName) {
       participant = await prisma.participant.update({
         where: { id: sameName.id },
-        data: { externalId: input.externalId, paid: true, email: sameName.email ?? data.email, phone: sameName.phone ?? data.phone },
+        data: {
+          ...data,
+          externalId: input.externalId,
+          email: sameName.email ?? data.email,
+          phone: sameName.phone ?? data.phone,
+          menuType: data.menuType ?? sameName.menuType,
+        },
       });
     } else {
       try {
@@ -129,7 +148,7 @@ export async function POST(request: Request) {
   }
 
   let emailed = false;
-  if (!participant.qrEmailSentAt || input.resend) {
+  if (!input.updateOnly && (!participant.qrEmailSentAt || input.resend)) {
     if (!isSmtpConfigured()) {
       return NextResponse.json(
         { error: "smtp-not-configured", participantId: participant.id },
